@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+.derivedData/
+.swiftpm/
+*.xcuserdata/
+*.profraw
+__pycache__/
+*.pyc
+models/

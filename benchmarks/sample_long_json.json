@@ -1,0 +1,94 @@
+{
+  "model": "clef-flash-4bit",
+  "state": {
+    "incident_id": "INC-2026-1226-0091",
+    "environment": "production",
+    "region": "ap-northeast-1",
+    "service": "payment-gateway",
+    "deployment": {
+      "version": "v4.18.2",
+      "deployed_at": "2026-12-26T06:40:00Z",
+      "deployed_by": "ci-bot",
+      "commit_sha": "a93f2c1b7e0d41a9",
+      "diff_summary": "Refactored idempotency key locking to Redis Lua script and upgraded connection pool timeout from 200ms to 50ms"
+    },
+    "metrics_last_15m": {
+      "http_5xx_rate_percent": 38.4,
+      "http_4xx_rate_percent": 2.1,
+      "p50_latency_ms": 48.0,
+      "p95_latency_ms": 1820.0,
+      "p99_latency_ms": 4950.0,
+      "requests_per_second": 1420,
+      "redis_pool_exhausted_errors": 18420,
+      "db_cpu_utilization_percent": 21.5,
+      "pod_restarts": 0
+    },
+    "recent_logs": [
+      {"ts": "06:41:02Z", "level": "WARN", "msg": "Redis connection pool wait exceeded 50ms threshold (active=64/64, waiting=192)"},
+      {"ts": "06:41:03Z", "level": "ERROR", "msg": "Failed to acquire idempotency lock for order_id=ord_982173: RedisTimeoutError"},
+      {"ts": "06:41:04Z", "level": "ERROR", "msg": "POST /v2/charges returned 503 Service Unavailable after 51ms"},
+      {"ts": "06:41:08Z", "level": "WARN", "msg": "Circuit breaker payment-redis-lock transitioned CLOSED -> HALF_OPEN"},
+      {"ts": "06:41:12Z", "level": "ERROR", "msg": "Circuit breaker payment-redis-lock transitioned HALF_OPEN -> OPEN (error_rate=41.2%)"},
+      {"ts": "06:42:00Z", "level": "INFO", "msg": "Canary rollback check skipped because automated rollback flag is disabled for payment-gateway"},
+      {"ts": "06:43:15Z", "level": "ERROR", "msg": "Merchant webhook delivery backlog reached 45000 events"},
+      {"ts": "06:44:30Z", "level": "WARN", "msg": "Customer support queue spike: 312 tickets opened mentioning 'payment failed'"},
+      {"ts": "06:45:01Z", "level": "ERROR", "msg": "Stripe settlement reconciliation job stalled waiting on charge confirmation"},
+      {"ts": "06:46:22Z", "level": "ERROR", "msg": "Redis connection pool wait exceeded 50ms threshold (active=64/64, waiting=410)"},
+      {"ts": "06:47:10Z", "level": "ERROR", "msg": "POST /v2/charges returned 503 Service Unavailable after 52ms"},
+      {"ts": "06:48:05Z", "level": "WARN", "msg": "Alertmanager fired P1: PaymentGatewayHighErrorRate (severity=critical)"},
+      {"ts": "06:49:18Z", "level": "INFO", "msg": "Previous stable revision v4.18.1 artifact verified intact in container registry"},
+      {"ts": "06:50:00Z", "level": "INFO", "msg": "Database schema diff between v4.18.1 and v4.18.2: NONE (no migrations applied)"},
+      {"ts": "06:51:12Z", "level": "ERROR", "msg": "Estimated GMV loss rate: $14,200/min across 18 enterprise merchants"}
+    ],
+    "runbook_notes": [
+      "If error rate spikes immediately after a release with zero DB migrations, immediate rollback to the previous verified image is preferred over live config tuning.",
+      "Do not flush production Redis keys during an active incident because idempotency guarantees prevent duplicate charges.",
+      "Escalate to Payments On-Call Lead whenever GMV loss exceeds $5,000/min or 5xx rate exceeds 10% for more than 5 minutes.",
+      "Database failover is only warranted when DB CPU > 85% or replication lag > 30s."
+    ],
+    "affected_merchants_sample": [
+      {"id": "m_1001", "tier": "enterprise", "region": "JP", "failed_tx_15m": 4120},
+      {"id": "m_1002", "tier": "enterprise", "region": "SG", "failed_tx_15m": 2890},
+      {"id": "m_1003", "tier": "growth", "region": "KR", "failed_tx_15m": 1540},
+      {"id": "m_1004", "tier": "enterprise", "region": "AU", "failed_tx_15m": 3210},
+      {"id": "m_1005", "tier": "startup", "region": "JP", "failed_tx_15m": 410},
+      {"id": "m_1006", "tier": "enterprise", "region": "HK", "failed_tx_15m": 1980}
+    ],
+    "oncall_context": {
+      "current_responder": "sre-bot",
+      "human_oncall_ack": false,
+      "rollback_reversible": true,
+      "redis_flush_requested": false
+    }
+  },
+  "questions": {
+    "page_human_lead": {
+      "type": "noul",
+      "instructions": "Should the Payments On-Call Lead be paged immediately?"
+    },
+    "db_is_root_cause": {
+      "type": "noul",
+      "instructions": "Is the primary database the likely root cause of this outage?"
+    },
+    "remediation": {
+      "type": "choice",
+      "instructions": "Select the single best immediate remediation action according to the runbook.",
+      "criteria": {
+        "rollback_v4_18_1": "Roll back payment-gateway deployment immediately to v4.18.1",
+        "flush_redis": "Flush the Redis lock cluster to clear contention",
+        "db_failover": "Trigger primary database failover",
+        "monitor_only": "Take no action and continue observing metrics"
+      }
+    },
+    "incident_priority": {
+      "type": "score",
+      "instructions": "Assign incident priority from 0 (informational) to 3 (P0/P1 critical revenue outage).",
+      "criteria": [
+        "Informational / no customer impact",
+        "Low severity / minor latency blip",
+        "High severity / partial non-core degradation",
+        "Critical P1 outage blocking core payments and revenue"
+      ]
+    }
+  }
+}

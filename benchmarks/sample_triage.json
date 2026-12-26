@@ -1,0 +1,29 @@
+{
+  "model": "clef-flash-4bit",
+  "state": "Our checkout API started returning HTTP 500 errors 12 minutes ago after the latest deployment. Orders are completely blocked for EU customers and revenue is dropping.",
+  "questions": {
+    "urgent": {
+      "type": "noul",
+      "instructions": "Does this incident require immediate on-call paging?"
+    },
+    "department": {
+      "type": "choice",
+      "instructions": "Which team should handle this ticket first?",
+      "criteria": {
+        "billing": "Payment processing, invoices, or refunds",
+        "technical": "Application bugs, deployments, or service outages",
+        "account": "Login, password reset, or permissions"
+      }
+    },
+    "severity": {
+      "type": "score",
+      "instructions": "Rate operational severity from 0 to 3.",
+      "criteria": [
+        "No user impact",
+        "Minor degraded experience",
+        "Major feature broken for subset of users",
+        "Critical outage blocking core revenue flow"
+      ]
+    }
+  }
+}
